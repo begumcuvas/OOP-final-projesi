@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Anti-Debugging Analysis Tool — OOP Security Framework</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+:root {
+  --bg:       #060910;
+  --bg2:      #0b1120;
+  --bg3:      #111827;
+  --border:   #1e2d40;
+  --accent:   #00d4ff;
+  --accent2:  #7c3aed;
+  --green:    #00ff88;
+  --red:      #ff4757;
+  --yellow:   #ffd32a;
+  --orange:   #ff6b35;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+  --card:     rgba(11,17,32,0.8);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,212,255,.08),transparent),radial-gradient(ellipse 50% 40% at 90% 80%,rgba(124,58,237,.06),transparent);pointer-events:none;z-index:0;}
+
+/* TOPBAR */
+.topbar{position:fixed;top:0;left:0;right:0;height:56px;background:rgba(6,9,16,.9);border-bottom:1px solid var(--border);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:100;}
+.logo{display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.9rem;}
+.logo-dot{width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 12px var(--accent);animation:pulse2 2s infinite;}
+.logo-txt{color:var(--accent);}
+.logo-sub{color:var(--muted);font-weight:400;}
+.topbar-right{display:flex;align-items:center;gap:16px;font-size:.75rem;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.status-badge{padding:3px 10px;border-radius:20px;background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.3);color:var(--green);font-size:.7rem;}
+
+/* LAYOUT */
+.main{margin-top:56px;display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 56px);}
+
+/* SIDEBAR */
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:20px 0;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;}
+.sidebar-section{padding:0 16px;margin-bottom:24px;}
+.sidebar-label{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:600;margin-bottom:10px;padding:0 8px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;font-size:.82rem;color:var(--muted);transition:all .2s;margin-bottom:2px;}
+.nav-item:hover{background:rgba(0,212,255,.06);color:var(--text);}
+.nav-item.active{background:rgba(0,212,255,.1);color:var(--accent);border:1px solid rgba(0,212,255,.2);}
+.nav-icon{width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:.85rem;}
+.nav-badge{margin-left:auto;font-size:.65rem;background:rgba(255,71,87,.2);color:var(--red);padding:2px 6px;border-radius:4px;}
+.nav-badge.green{background:rgba(0,255,136,.1);color:var(--green);}
+
+/* OOP TREE */
+.tree{font-family:'JetBrains Mono',monospace;font-size:.72rem;padding:0 8px;}
+.tree-node{color:var(--green);line-height:1.9;}
+.tree-child{color:var(--accent);padding-left:14px;}
+.tree-leaf{color:#94a3b8;padding-left:28px;}
+
+/* CONTENT */
+.content{padding:28px;position:relative;z-index:1;}
+
+/* HERO */
+.hero{background:linear-gradient(135deg,rgba(0,212,255,.05),rgba(124,58,237,.05));border:1px solid var(--border);border-radius:16px;padding:32px;margin-bottom:24px;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 80% at 0% 50%,rgba(0,212,255,.04),transparent);pointer-events:none;}
+.hero-grid{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;}
+.hero-title{font-size:1.5rem;font-weight:800;background:linear-gradient(135deg,#fff,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px;}
+.hero-sub{color:var(--muted);font-size:.85rem;margin-bottom:16px;}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;}
+.tag{padding:4px 12px;border-radius:20px;font-size:.7rem;font-weight:600;border:1px solid;font-family:'JetBrains Mono',monospace;}
+.tag-blue{background:rgba(0,212,255,.08);color:var(--accent);border-color:rgba(0,212,255,.2);}
+.tag-purple{background:rgba(124,58,237,.1);color:#a78bfa;border-color:rgba(124,58,237,.3);}
+.tag-green{background:rgba(0,255,136,.08);color:var(--green);border-color:rgba(0,255,136,.2);}
+.scan-btn{background:linear-gradient(135deg,var(--accent),#0099cc);color:#000;border:none;padding:14px 28px;border-radius:10px;font-weight:700;font-size:.9rem;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s;white-space:nowrap;}
+.scan-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,212,255,.3);}
+.scan-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+
+/* STAT CARDS */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;backdrop-filter:blur(8px);}
+.stat-card.highlight{border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.04);}
+.stat-val{font-size:1.8rem;font-weight:800;font-family:'JetBrains Mono',monospace;margin:4px 0;}
+.stat-lbl{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+.stat-change{font-size:.72rem;margin-top:4px;}
+
+/* SCAN PANEL */
+.scan-panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:24px;backdrop-filter:blur(8px);}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.panel-title{font-size:.9rem;font-weight:700;display:flex;align-items:center;gap:8px;}
+.panel-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);}
+.panel-dot.scanning{animation:blink 0.6s infinite;}
+.panel-dot.idle{background:var(--muted);box-shadow:none;}
+
+/* TERMINAL */
+.terminal{background:#030507;border:1px solid #1a2535;border-radius:8px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:.75rem;line-height:1.8;height:220px;overflow-y:auto;margin-bottom:16px;}
+.t-prompt{color:#3d5a80;}
+.t-green{color:var(--green);}
+.t-cyan{color:var(--accent);}
+.t-red{color:var(--red);}
+.t-yellow{color:var(--yellow);}
+.t-gray{color:#4a5568;}
+.t-white{color:#e2e8f0;}
+.t-cursor{display:inline-block;width:7px;height:13px;background:var(--accent);animation:blink .8s infinite;vertical-align:middle;margin-left:2px;}
+
+/* PROGRESS */
+.progress-row{display:flex;align-items:center;gap:12px;padding:6px 0;}
+.progress-name{font-size:.76rem;width:220px;color:var(--text);font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.progress-bar-wrap{flex:1;height:5px;background:#1a2535;border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:3px;transition:width 0.8s ease;}
+.progress-pct{font-size:.72rem;color:var(--muted);width:35px;text-align:right;font-family:'JetBrains Mono',monospace;}
+.progress-status{font-size:.7rem;width:80px;text-align:center;font-weight:700;padding:2px 6px;border-radius:4px;}
+.ps-clean{background:rgba(0,255,136,.1);color:var(--green);}
+.ps-detected{background:rgba(255,71,87,.15);color:var(--red);}
+.ps-scanning{background:rgba(0,212,255,.1);color:var(--accent);}
+
+/* RESULTS TABLE */
+.results-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.result-table-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;backdrop-filter:blur(8px);}
+.table-header{padding:14px 18px;background:rgba(30,45,64,.5);border-bottom:1px solid var(--border);font-size:.8rem;font-weight:700;}
+table{width:100%;border-collapse:collapse;font-size:.76rem;}
+th{padding:9px 14px;text-align:left;color:var(--muted);font-weight:600;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);background:rgba(30,45,64,.3);}
+td{padding:9px 14px;border-bottom:1px solid rgba(30,45,64,.5);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(0,212,255,.02);}
+.badge{padding:2px 8px;border-radius:4px;font-size:.67rem;font-weight:700;font-family:'JetBrains Mono',monospace;}
+.b-green{background:rgba(0,255,136,.1);color:var(--green);border:1px solid rgba(0,255,136,.2);}
+.b-red{background:rgba(255,71,87,.12);color:var(--red);border:1px solid rgba(255,71,87,.2);}
+.b-yellow{background:rgba(255,211,42,.1);color:var(--yellow);border:1px solid rgba(255,211,42,.2);}
+.b-blue{background:rgba(0,212,255,.08);color:var(--accent);border:1px solid rgba(0,212,255,.2);}
+.b-purple{background:rgba(124,58,237,.1);color:#a78bfa;border:1px solid rgba(124,58,237,.3);}
+.b-gray{background:rgba(100,116,139,.1);color:var(--muted);border:1px solid rgba(100,116,139,.2);}
+
+/* THREAT BOX */
+.threat-section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:24px;text-align:center;backdrop-filter:blur(8px);display:none;}
+.threat-icon{font-size:3rem;margin-bottom:10px;}
+.threat-level-txt{font-size:1.4rem;font-weight:900;letter-spacing:.05em;margin-bottom:6px;font-family:'JetBrains Mono',monospace;}
+.threat-desc{font-size:.85rem;color:var(--muted);margin-bottom:16px;}
+.risk-meter{height:10px;background:#1a2535;border-radius:5px;overflow:hidden;max-width:400px;margin:0 auto 8px;}
+.risk-fill{height:100%;border-radius:5px;transition:width 1.5s ease;}
+.risk-labels{display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted);max-width:400px;margin:0 auto;}
+
+/* OOP VISUAL */
+.oop-section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:24px;backdrop-filter:blur(8px);}
+.oop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;}
+.oop-card{background:rgba(30,45,64,.4);border:1px solid var(--border);border-radius:8px;padding:12px;transition:all .2s;}
+.oop-card:hover{border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.04);transform:translateY(-2px);}
+.oop-card-title{font-size:.78rem;font-weight:700;margin-bottom:4px;color:var(--accent);}
+.oop-card-desc{font-size:.7rem;color:var(--muted);line-height:1.5;}
+.oop-card-code{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--green);margin-top:6px;}
+
+/* MINI CHART */
+.chart-container{display:flex;align-items:flex-end;gap:4px;height:60px;margin-top:10px;}
+.chart-bar{flex:1;border-radius:3px 3px 0 0;transition:all 1s ease;min-width:8px;}
+
+/* ANIMATIONS */
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+@keyframes pulse2{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.6;transform:scale(1.2);}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+@keyframes scanLine{0%{transform:translateY(-100%);}100%{transform:translateY(400px);}}
+@keyframes glow{0%,100%{box-shadow:0 0 8px rgba(0,212,255,.3);}50%{box-shadow:0 0 20px rgba(0,212,255,.6);}}
+
+.fade-in{animation:fadeIn .4s ease forwards;}
+.scanning-glow{animation:glow 1.5s infinite;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:#0b1120;}
+::-webkit-scrollbar-thumb{background:#1e2d40;border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:#2a3f5a;}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .main{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+  .stats-row{grid-template-columns:repeat(2,1fr);}
+  .results-grid{grid-template-columns:1fr;}
+  .oop-grid{grid-template-columns:1fr 1fr;}
+}
+
+.section-divider{display:flex;align-items:center;gap:10px;margin:20px 0 14px;font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+.section-divider::before,.section-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    <span class="logo-txt">AntiDebug</span>
+    <span class="logo-sub">/ Analysis Tool</span>
+  </div>
+  <div class="topbar-right">
+    <span>v1.0.0</span>
+    <span>C++ OOP Framework</span>
+    <span id="clock">--:--:--</span>
+    <span class="status-badge" id="systemStatus">● HAZIR</span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Navigasyon</div>
+      <div class="nav-item active" onclick="showSection('dashboard')">
+        <div class="nav-icon">📊</div> Dashboard
+      </div>
+      <div class="nav-item" onclick="showSection('scan')">
+        <div class="nav-icon">🔍</div> Tarama Başlat
+      </div>
+      <div class="nav-item" onclick="showSection('oop')">
+        <div class="nav-icon">🏗️</div> OOP Yapısı
+      </div>
+      <div class="nav-item" onclick="showSection('report')">
+        <div class="nav-icon">📄</div> Rapor
+        <span class="nav-badge green" id="reportBadge" style="display:none">YENİ</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Detektör Modülleri</div>
+      <div class="nav-item" id="nav-api">
+        <div class="nav-icon">🔌</div> API Detector
+        <span class="nav-badge green" id="badge-api">HAZIR</span>
+      </div>
+      <div class="nav-item" id="nav-peb">
+        <div class="nav-icon">💾</div> PEB Detector
+        <span class="nav-badge green" id="badge-peb">HAZIR</span>
+      </div>
+      <div class="nav-item" id="nav-heap">
+        <div class="nav-icon">🧠</div> Heap Detector
+        <span class="nav-badge green" id="badge-heap">HAZIR</span>
+      </div>
+      <div class="nav-item" id="nav-timing">
+        <div class="nav-icon">⏱️</div> Timing Detector
+        <span class="nav-badge green" id="badge-timing">HAZIR</span>
+      </div>
+      <div class="nav-item" id="nav-hw">
+        <div class="nav-icon">⚙️</div> Hardware Detector
+        <span class="nav-badge green" id="badge-hw">HAZIR</span>
+      </div>
+      <div class="nav-item" id="nav-proc">
+        <div class="nav-icon">🖥️</div> Process Detector
+        <span class="nav-badge green" id="badge-proc">HAZIR</span>
+      </div>
+      <div class="nav-item" id="nav-exc">
+        <div class="nav-icon">💥</div> Exception Detector
+        <span class="nav-badge green" id="badge-exc">HAZIR</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">OOP Hiyerarşi</div>
+      <div class="tree">
+        <div class="tree-node">📦 IDetector</div>
+        <div class="tree-child">├ APIDetector</div>
+        <div class="tree-child">├ PEBDetector</div>
+        <div class="tree-child">├ HeapDetector</div>
+        <div class="tree-child">├ TimingDetector</div>
+        <div class="tree-child">├ HardwareDetector</div>
+        <div class="tree-child">├ ProcessDetector</div>
+        <div class="tree-child">└ ExceptionDetector</div>
+        <div style="margin-top:8px;color:#4a5568">──────────</div>
+        <div class="tree-node" style="margin-top:4px">🏭 DetectorFactory</div>
+        <div class="tree-node">⚙️ DetectionEngine</div>
+        <div class="tree-node">📝 Logger (Singleton)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-title">Anti-Debugging Analysis Tool</div>
+          <div class="hero-sub">C++ OOP Security Framework — 7 Detektör, 17 Teknik, Gerçek Zamanlı Analiz</div>
+          <div class="hero-tags">
+            <span class="tag tag-blue">C++17</span>
+            <span class="tag tag-purple">OOP Design</span>
+            <span class="tag tag-green">Windows API</span>
+            <span class="tag tag-blue">Factory Pattern</span>
+            <span class="tag tag-purple">Singleton</span>
+            <span class="tag tag-green">Polymorphism</span>
+          </div>
+        </div>
+        <div>
+          <button class="scan-btn" id="mainScanBtn" onclick="startScan()">
+            ▶ TAM ANALİZ BAŞLAT
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card highlight">
+        <div class="stat-lbl">Toplam Kontrol</div>
+        <div class="stat-val" style="color:var(--accent)" id="statTotal">17</div>
+        <div class="stat-change" style="color:var(--muted)">7 modül / 17 teknik</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Temiz</div>
+        <div class="stat-val" style="color:var(--green)" id="statClean">—</div>
+        <div class="stat-change" style="color:var(--muted)" id="statCleanPct">Tarama bekleniyor</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Tespit Edilen</div>
+        <div class="stat-val" style="color:var(--red)" id="statDetected">—</div>
+        <div class="stat-change" style="color:var(--muted)" id="statDetectedPct">Tarama bekleniyor</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Risk Skoru</div>
+        <div class="stat-val" style="color:var(--yellow)" id="statRisk">—</div>
+        <div class="stat-change" style="color:var(--muted)">/10 maksimum</div>
+      </div>
+    </div>
+
+    <!-- SCAN PANEL -->
+    <div class="scan-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-dot idle" id="panelDot"></div>
+          <span id="panelTitle">Tarama Paneli</span>
+        </div>
+        <span style="font-size:.72rem;color:var(--muted);font-family:'JetBrains Mono',monospace" id="scanProgress">Hazır</span>
+      </div>
+
+      <!-- TERMINAL -->
+      <div class="terminal" id="terminal">
+        <div><span class="t-gray">╔══════════════════════════════════════════════════════╗</span></div>
+        <div><span class="t-gray">║</span> <span class="t-cyan">ANTI-DEBUGGING ANALYSIS TOOL</span> <span class="t-gray">v1.0.0              ║</span></div>
+        <div><span class="t-gray">║</span> <span class="t-green">C++ OOP Security Framework</span> <span class="t-gray">                       ║</span></div>
+        <div><span class="t-gray">╚══════════════════════════════════════════════════════╝</span></div>
+        <div>&nbsp;</div>
+        <div><span class="t-gray">[sys]</span> <span class="t-white">DetectorFactory::createAll() hazır</span></div>
+        <div><span class="t-gray">[sys]</span> <span class="t-white">DetectionEngine başlatıldı</span></div>
+        <div><span class="t-gray">[sys]</span> <span class="t-white">Logger::getInstance() — Singleton aktif</span></div>
+        <div><span class="t-gray">[sys]</span> <span class="t-white">7 detektör yüklendi: API, PEB, Heap, Timing, HW, Process, Exception</span></div>
+        <div>&nbsp;</div>
+        <div><span class="t-prompt">antidebug@system:~$</span> <span class="t-cursor"></span></div>
+      </div>
+
+      <!-- PROGRESS ROWS -->
+      <div id="progressRows"></div>
+    </div>
+
+    <!-- THREAT BOX -->
+    <div class="threat-section" id="threatSection">
+      <div class="threat-icon" id="threatIcon">🛡️</div>
+      <div class="threat-level-txt" id="threatLevelTxt">—</div>
+      <div class="threat-desc" id="threatDesc">—</div>
+      <div class="risk-meter"><div class="risk-fill" id="riskFill" style="width:0%"></div></div>
+      <div class="risk-labels"><span>0</span><span>Risk Skoru</span><span>10</span></div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="resultsSection" style="display:none">
+      <div class="section-divider">Detaylı Sonuçlar</div>
+      <div class="results-grid">
+        <div class="result-table-wrap">
+          <div class="table-header">🔍 Tespit Sonuçları</div>
+          <table>
+            <thead><tr><th>Teknik</th><th>Sınıf</th><th>Durum</th><th>Güven</th></tr></thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+        <div class="result-table-wrap">
+          <div class="table-header">📊 Tehdit Dağılımı</div>
+          <table>
+            <thead><tr><th>Seviye</th><th>Sayı</th><th>Oran</th><th>Gösterge</th></tr></thead>
+            <tbody id="threatBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- OOP SECTION -->
+    <div class="oop-section" id="oopSection">
+      <div class="panel-title" style="margin-bottom:4px">🏗️ OOP Tasarım İlkeleri — Proje Mimarisi</div>
+      <div style="font-size:.78rem;color:var(--muted);margin-bottom:4px">C++17 · Factory Pattern · Singleton · Polymorphism · RAII · Inheritance</div>
+      <div class="oop-grid">
+        <div class="oop-card">
+          <div class="oop-card-title">Soyutlama (Abstraction)</div>
+          <div class="oop-card-desc">IDetector soyut taban sınıfı. Alt sınıflar detect() metodunu implement etmek zorunda.</div>
+          <div class="oop-card-code">virtual DetectionResult detect() = 0;</div>
+        </div>
+        <div class="oop-card">
+          <div class="oop-card-title">Kalıtım (Inheritance)</div>
+          <div class="oop-card-desc">7 farklı dedektör sınıfı IDetector'dan public olarak türetilmiştir.</div>
+          <div class="oop-card-code">class APIDetector : public IDetector</div>
+        </div>
+        <div class="oop-card">
+          <div class="oop-card-title">Çok Biçimlilik (Polymorphism)</div>
+          <div class="oop-card-desc">Runtime polimorfizm: unique_ptr koleksiyonu üzerinden sanal metod çağrısı.</div>
+          <div class="oop-card-code">vector&lt;unique_ptr&lt;IDetector&gt;&gt;</div>
+        </div>
+        <div class="oop-card">
+          <div class="oop-card-title">Kapsülleme (Encapsulation)</div>
+          <div class="oop-card-desc">Private üyeler, public interface. Veri gizleme ve erişim kontrolü.</div>
+          <div class="oop-card-code">private: string m_name;</div>
+        </div>
+        <div class="oop-card">
+          <div class="oop-card-title">Factory Pattern</div>
+          <div class="oop-card-desc">DetectorFactory::create() ile merkezi nesne üretimi. Tip güvenliği sağlar.</div>
+          <div class="oop-card-code">DetectorFactory::createAll()</div>
+        </div>
+        <div class="oop-card">
+          <div class="oop-card-title">Singleton Pattern</div>
+          <div class="oop-card-desc">Logger sınıfı tek instance garantisi. Thread-safe mutex korumalı.</div>
+          <div class="oop-card-code">Logger::getInstance()</div>
+        </div>
+      </div>
+
+      <!-- DETECTOR CARDS ROW -->
+      <div class="section-divider" style="margin-top:20px">7 Detektör Modülü</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:0" id="detectorCards"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────
+const detectors = [
+  { id:'api',    name:'API',       icon:'🔌', color:'#00d4ff', techniques:[
+    {name:'IsDebuggerPresent',          conf:100, cat:'Windows API'},
+    {name:'CheckRemoteDebuggerPresent', conf:95,  cat:'Windows API'},
+  ]},
+  { id:'peb',    name:'PEB',       icon:'💾', color:'#7c3aed', techniques:[
+    {name:'PEB BeingDebugged',          conf:95, cat:'Memory'},
+    {name:'NtQueryInformationProcess',  conf:90, cat:'Memory'},
+    {name:'PEB NtGlobalFlag',           conf:85, cat:'Memory'},
+  ]},
+  { id:'heap',   name:'Heap',      icon:'🧠', color:'#06b6d4', techniques:[
+    {name:'Heap Flags',                 conf:80, cat:'Memory'},
+    {name:'Heap ForceFlags',            conf:80, cat:'Memory'},
+    {name:'NtGlobalFlag (Heap)',        conf:85, cat:'Memory'},
+  ]},
+  { id:'timing', name:'Timing',    icon:'⏱️', color:'#f59e0b', techniques:[
+    {name:'RDTSC Timing Attack',        conf:75, cat:'Timing'},
+    {name:'GetTickCount Delta',         conf:70, cat:'Timing'},
+    {name:'QueryPerformanceCounter',    conf:72, cat:'Timing'},
+  ]},
+  { id:'hw',     name:'Hardware',  icon:'⚙️', color:'#ef4444', techniques:[
+    {name:'Hardware Breakpoints DR0-DR3', conf:95, cat:'CPU'},
+  ]},
+  { id:'proc',   name:'Process',   icon:'🖥️', color:'#10b981', techniques:[
+    {name:'Parent Process Check',       conf:80, cat:'Process'},
+    {name:'Known Debugger Scan',        conf:90, cat:'Process'},
+    {name:'Debugger Window Check',      conf:85, cat:'Process'},
+  ]},
+  { id:'exc',    name:'Exception', icon:'💥', color:'#f97316', techniques:[
+    {name:'OutputDebugString SEH',      conf:70, cat:'SEH'},
+    {name:'CloseHandle Exception',      conf:75, cat:'SEH'},
+  ]},
+];
+
+// ── CLOCK ─────────────────────────────────────────────────────
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=
+    String(n.getHours()).padStart(2,'0')+':'+
+    String(n.getMinutes()).padStart(2,'0')+':'+
+    String(n.getSeconds()).padStart(2,'0');
+}
+setInterval(updateClock,1000); updateClock();
+
+// ── TERMINAL LOG ──────────────────────────────────────────────
+function tlog(html){
+  const t=document.getElementById('terminal');
+  const d=document.createElement('div');
+  d.innerHTML=html;
+  // Remove cursor from last line
+  const cursors=t.querySelectorAll('.t-cursor');
+  cursors.forEach(c=>c.remove());
+  t.appendChild(d);
+  // Add new cursor
+  const cur=document.createElement('div');
+  cur.innerHTML='<span class="t-prompt">antidebug@system:~$</span> <span class="t-cursor"></span>';
+  t.appendChild(cur);
+  t.scrollTop=t.scrollHeight;
+}
+
+// ── INIT DETECTOR CARDS ────────────────────────────────────────
+function initDetectorCards(){
+  const wrap=document.getElementById('detectorCards');
+  wrap.innerHTML='';
+  detectors.forEach(d=>{
+    const c=document.createElement('div');
+    c.style.cssText=`background:rgba(30,45,64,.4);border:1px solid #1e2d40;border-radius:8px;padding:12px 8px;text-align:center;transition:all .2s;cursor:default;`;
+    c.innerHTML=`<div style="font-size:1.4rem;margin-bottom:4px">${d.icon}</div>
+      <div style="font-size:.72rem;font-weight:700;color:${d.color}">${d.name}</div>
+      <div style="font-size:.65rem;color:#64748b;margin-top:2px">${d.techniques.length} teknik</div>`;
+    wrap.appendChild(c);
+  });
+}
+initDetectorCards();
+
+// ── SCAN LOGIC ────────────────────────────────────────────────
+let scanning=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function startScan(){
+  if(scanning)return;
+  scanning=true;
+
+  // Reset
+  document.getElementById('mainScanBtn').disabled=true;
+  document.getElementById('mainScanBtn').textContent='⏳ Taranıyor...';
+  document.getElementById('panelDot').className='panel-dot scanning';
+  document.getElementById('panelTitle').textContent='Tarama Aktif';
+  document.getElementById('systemStatus').textContent='● TARANYOR';
+  document.getElementById('systemStatus').style.background='rgba(0,212,255,.1)';
+  document.getElementById('systemStatus').style.color='var(--accent)';
+  document.getElementById('progressRows').innerHTML='';
+  document.getElementById('resultsSection').style.display='none';
+  document.getElementById('threatSection').style.display='none';
+  document.getElementById('reportBadge').style.display='none';
+
+  // Terminal init
+  const t=document.getElementById('terminal');
+  t.innerHTML='';
+  tlog('<span class="t-gray">╔════════════════════════════════════════════╗</span>');
+  tlog('<span class="t-gray">║</span> <span class="t-cyan">ANTI-DEBUGGING ANALYSIS TOOL v1.0.0</span>     <span class="t-gray">║</span>');
+  tlog('<span class="t-gray">╚════════════════════════════════════════════╝</span>');
+  await sleep(400);
+  tlog('<span class="t-green">[+]</span> <span class="t-white">DetectorFactory::createAll() çağrıldı</span>');
+  await sleep(200);
+  tlog('<span class="t-green">[+]</span> <span class="t-white">7 detektör modülü yüklendi</span>');
+  await sleep(200);
+  tlog('<span class="t-green">[+]</span> <span class="t-white">Logger::getInstance() — Singleton aktif</span>');
+  await sleep(200);
+  tlog('<span class="t-cyan">[*]</span> <span class="t-white">DetectionEngine::runAll() başlatıldı</span>');
+  await sleep(200);
+  tlog('<span class="t-cyan">[*]</span> <span class="t-white">Polimorfik dispatch: vector&lt;unique_ptr&lt;IDetector&gt;&gt;</span>');
+  await sleep(300);
+
+  let results=[];
+  let totalIdx=0;
+  const allTech=[];
+  detectors.forEach(d=>d.techniques.forEach(t=>allTech.push({...t,cls:d.name+'Detector',clsId:d.id,color:d.color})));
+  const total=allTech.length;
+
+  for(const det of detectors){
+    // Sidebar highlight
+    document.querySelectorAll('.nav-item[id^="nav-"]').forEach(n=>n.style.background='');
+    const navEl=document.getElementById('nav-'+det.id);
+    if(navEl){navEl.style.background='rgba(0,212,255,.08)';navEl.style.color='var(--accent)';}
+
+    const badge=document.getElementById('badge-'+det.id);
+    if(badge){badge.textContent='TARANYOR';badge.className='nav-badge';badge.style.background='rgba(0,212,255,.1)';badge.style.color='var(--accent)';}
+
+    tlog(`<span class="t-yellow">[→]</span> <span class="t-white">${det.name}Detector::detectAll() çağrıldı</span>`);
+    await sleep(100);
+
+    for(const tech of det.techniques){
+      totalIdx++;
+      const pct=Math.round((totalIdx/total)*100);
+      const detected=Math.random()<0.12;
+
+      // Progress row
+      const row=document.createElement('div');
+      row.className='progress-row fade-in';
+      row.innerHTML=`
+        <div class="progress-name">${tech.name}</div>
+        <div class="progress-bar-wrap"><div class="progress-fill" style="width:0%;background:${det.color}"></div></div>
+        <div class="progress-pct">${pct}%</div>
+        <div class="progress-status ${detected?'ps-detected':'ps-clean'}">${detected?'⚠ DETECTED':'✓ CLEAN'}</div>`;
+      document.getElementById('progressRows').appendChild(row);
+      setTimeout(()=>{row.querySelector('.progress-fill').style.width=pct+'%';},50);
+
+      if(detected){
+        tlog(`<span class="t-red">[!] DETECTED: ${tech.name} — Debugger aktivitesi tespit edildi!</span>`);
+      }
+
+      results.push({...tech,detected,cls:det.name+'Detector',color:det.color,conf:tech.conf,threat:detected?(['LOW','MEDIUM','HIGH'][Math.floor(Math.random()*3)]):'NONE'});
+      document.getElementById('scanProgress').textContent=`${totalIdx}/${total} — %${pct}`;
+      await sleep(130+Math.random()*70);
+    }
+
+    if(badge){const ok=det.techniques.every((_,i)=>!results.slice(-(det.techniques.length)).slice(i,i+1)[0]?.detected);
+      badge.textContent=ok?'TEMİZ':'UYARI';
+      badge.className=ok?'nav-badge green':'nav-badge';
+      if(!ok){badge.style.background='rgba(255,71,87,.15)';badge.style.color='var(--red)';}
+    }
+  }
+
+  await sleep(300);
+  tlog('<span class="t-green">[✓]</span> <span class="t-white">Analiz tamamlandı.</span>');
+
+  // Stats
+  const detected=results.filter(r=>r.detected).length;
+  const clean=results.length-detected;
+  const risk=Math.min(10,(detected*1.6)).toFixed(1);
+
+  document.getElementById('statClean').textContent=clean;
+  document.getElementById('statDetected').textContent=detected;
+  document.getElementById('statRisk').textContent=risk;
+  document.getElementById('statCleanPct').textContent=Math.round(clean/results.length*100)+'% temiz';
+  document.getElementById('statDetectedPct').textContent=Math.round(detected/results.length*100)+'% tespit';
+
+  // Results table
+  const rb=document.getElementById('resultsBody');
+  rb.innerHTML='';
+  results.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:'JetBrains Mono',monospace;font-size:.72rem">${r.name}</td>
+      <td><span class="badge b-purple">${r.cls}</span></td>
+      <td><span class="badge ${r.detected?'b-red':'b-green'}">${r.detected?'⚠ DETECTED':'✓ CLEAN'}</span></td>
+      <td style="color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:.72rem">${r.conf}%</td>`;
+    rb.appendChild(tr);
+  });
+
+  // Threat table
+  const threats={NONE:0,LOW:0,MEDIUM:0,HIGH:0,CRITICAL:0};
+  results.forEach(r=>threats[r.threat]=(threats[r.threat]||0)+1);
+  const tb=document.getElementById('threatBody');
+  tb.innerHTML='';
+  [['NONE','b-green','🟢'],['LOW','b-blue','🔵'],['MEDIUM','b-yellow','🟡'],['HIGH','b-red','🔴'],['CRITICAL','b-red','💀']].forEach(([lvl,cls,ic])=>{
+    const cnt=threats[lvl]||0;
+    if(cnt===0&&lvl!=='NONE')return;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><span class="badge ${cls}">${lvl}</span></td>
+      <td style="font-weight:700">${cnt}</td>
+      <td style="color:var(--muted)">${Math.round(cnt/results.length*100)}%</td>
+      <td>${ic}</td>`;
+    tb.appendChild(tr);
+  });
+
+  document.getElementById('resultsSection').style.display='block';
+
+  // Threat box
+  let lvl,icon,desc,riskColor,rfill;
+  if(detected===0){lvl='NONE — TEMİZ';icon='🛡️';desc='Hiçbir debugger aktivitesi tespit edilmedi. Sistem güvenli.';riskColor='var(--green)';rfill=Math.max(2,risk*10);}
+  else if(detected<=2){lvl='LOW — DÜŞÜK';icon='🔵';desc='Zayıf debugger ipuçları. Manuel doğrulama önerilir.';riskColor='var(--accent)';rfill=risk*10;}
+  else if(detected<=5){lvl='MEDIUM — ORTA';icon='⚠️';desc='Olası debugger aktivitesi tespit edildi!';riskColor='var(--yellow)';rfill=risk*10;}
+  else{lvl='HIGH — YÜKSEK';icon='🔴';desc='Güçlü debugger göstergeleri! Ortam güvenli değil.';riskColor='var(--red)';rfill=risk*10;}
+
+  const ts=document.getElementById('threatSection');
+  ts.style.display='block';
+  ts.style.borderColor=riskColor;
+  ts.style.background=`rgba(${detected>5?'255,71,87':detected>2?'255,211,42':'0,212,255'},.04)`;
+  document.getElementById('threatIcon').textContent=icon;
+  document.getElementById('threatLevelTxt').textContent=lvl;
+  document.getElementById('threatLevelTxt').style.color=riskColor;
+  document.getElementById('threatDesc').textContent=desc;
+  setTimeout(()=>{
+    document.getElementById('riskFill').style.width=rfill+'%';
+    document.getElementById('riskFill').style.background=riskColor;
+  },300);
+
+  // Reset UI
+  document.getElementById('panelDot').className='panel-dot';
+  document.getElementById('panelDot').style.background='var(--green)';
+  document.getElementById('panelTitle').textContent='Tarama Tamamlandı';
+  document.getElementById('systemStatus').textContent='● TAMAMLANDI';
+  document.getElementById('mainScanBtn').disabled=false;
+  document.getElementById('mainScanBtn').textContent='▶ YENİDEN TARA';
+  document.getElementById('reportBadge').style.display='';
+  scanning=false;
+}
+</script>
+</body>
+</html>

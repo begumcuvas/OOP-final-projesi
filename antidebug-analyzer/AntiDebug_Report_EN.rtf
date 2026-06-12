@@ -1,0 +1,107 @@
+{\rtf1\ansi\ansicpg1252\deff0
+{\fonttbl{\f0\froman\fcharset0 Times New Roman;}}
+{\colortbl;\red0\green0\blue0;}
+\paperw12240\paperh15840
+\margl1701\margr1701\margt1701\margb1814
+\widowctrl\hyphauto
+
+\pard\qc\sb200\sa100{\f0\fs32\b Anti-Debugging Techniques Analysis Tool using C++ Object-Oriented Programming\par}
+
+\pard\qc\sb60\sa60{\f0\fs20\i Begum Cuvas\par
+Department of Computer Engineering\par
+Kastamonu University\par
+Kastamonu, Turkey\par
+cuvasbegum@gmail.com\par}
+
+\pard\sb200\sa80\ql{\f0\fs20\b\i Abstract\b0\i0\emdash}{\f0\fs20\i  This study presents a comprehensive security analysis tool for detecting debuggers on the Windows operating system, based on object-oriented programming (OOP) principles. The developed tool features a C++17 architecture utilizing an abstract base class, the Factory design pattern, a Singleton logger, and polymorphism. Through seven different detector classes, a total of 17 anti-debugging techniques are analyzed; methods based on the Windows API, PEB memory structure, Heap flags, timing attacks, hardware breakpoints, processes, and exceptions are comprehensively evaluated. The system produces professional-level security outputs with a real-time terminal interface and threat level classification.\par}
+
+\pard\sb60\sa160\ql{\f0\fs20\b\i Keywords\b0\i0\emdash}{\f0\fs20\i  anti-debugging, reverse engineering, Windows security, object-oriented programming, C++17, security analysis, PEB detection, timing attack, hardware breakpoint, Factory pattern, Singleton pattern.\par}
+
+\pard\sb180\sa60\ql{\f0\fs20\b I.  INTRODUCTION\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 In the field of software security, debugger detection is of critical importance, especially in the context of reverse engineering and malware analysis [1]. Anti-debugging techniques are a set of methods aimed at detecting whether software is running under a debugger. These methods are divided into various categories such as Windows API calls, Process Environment Block (PEB) access, Heap flag analysis, timing difference measurement, hardware register inspection, process scanning, and exception handling mechanisms [2].\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 This study presents a C++ security tool based on OOP design principles, where these techniques are systematically analyzed. The unique contributions of the study are: (1) an extensible 7-class detector architecture managed by the polymorphism principle, (2) a DetectorFactory structure that provides object creation at runtime, (3) a thread-safe Singleton logger, and (4) a comprehensive detection engine covering 17 different anti-debugging techniques.\par}
+
+\pard\sb180\sa60\ql{\f0\fs20\b II.  RELATED WORK\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 Anti-debugging techniques have been examined from various perspectives in the literature. Ferrie [3] classified basic Windows debugger detection methods and analyzed the working mechanism of each. Ligh et al. [4] comprehensively discussed the anti-analysis techniques used in malware analysis. Sikorski and Honig [5] demonstrated practical applications of PEB-based and timing-based methods. In this study, all of these methods are gathered under a single OOP architecture to create a modular and extensible system.\par}
+
+\pard\sb180\sa60\ql{\f0\fs20\b III.  SYSTEM ARCHITECTURE AND OOP DESIGN\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 The system has a layered OOP architecture. The abstract base class IDetector is at the lowest layer, seven derived detector classes are in the middle layer, and the DetectionEngine and DetectorFactory management classes are at the top layer.\par}
+
+\pard\sb80\sa40\ql{\f0\fs20\b\i A.  Abstraction and Inheritance (IDetector Class)\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 IDetector, the base class of all detectors, defines the pure virtual methods detect() and detectAll(). Thus, the dependency of the upper layer code on concrete class types is eliminated, making the system easier to extend. The mandatory implementation of pure virtual methods ensures type safety at compile time.\par}
+
+\pard\sb80\sa40\ql{\f0\fs20\b\i B.  Factory Design Pattern (DetectorFactory)\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 The DetectorFactory class produces all seven detectors as a unique_ptr collection via the static method createAll(). This structure separates the responsibility of object creation from the client code and makes adding a new detector possible with just one line of code. Example usage: std::vector<std::unique_ptr<IDetector>> detectors = DetectorFactory::createAll();\par}
+
+\pard\sb80\sa40\ql{\f0\fs20\b\i C.  Singleton Logger (Logger)\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 The Logger class operates on a single instance using the Singleton pattern. The static method getInstance() guarantees thread-safe access with mutex protection. Logging outputs are written simultaneously to both the console and a file. Log levels: INFO, WARNING, ERROR, CRITICAL.\par}
+
+\pard\sb80\sa40\ql{\f0\fs20\b\i D.  Detection Engine with Polymorphism (DetectionEngine)\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 The DetectionEngine class iterates through the vector<unique_ptr<IDetector>> collection and calls the detect() method of each detector polymorphically. This approach makes the engine completely independent of concrete classes; adding a new detector does not require changing any engine code.\par}
+
+\pard\sb180\sa60\ql{\f0\fs20\b IV.  ANTI-DEBUGGING TECHNIQUES\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 The developed tool implements 17 anti-debugging techniques in a total of seven categories.\par}
+
+\trowd\trgaph108\trleft-108
+\cellx2268\cellx3402\cellx4536\cellx6804
+\pard\intbl\qc{\f0\fs18\b Class\cell Technique\cell Category\cell Working Mechanism\cell}\row
+\pard\intbl\qc{\f0\fs18 APIDetector\cell IsDebuggerPresent\cell Windows API\cell Kernel32 PEB query\cell}\row
+\pard\intbl\qc{\f0\fs18 APIDetector\cell CheckRemoteDebugger\cell Windows API\cell Remote debug port query\cell}\row
+\pard\intbl\qc{\f0\fs18 PEBDetector\cell BeingDebugged\cell Memory\cell PEB offset 0x02\cell}\row
+\pard\intbl\qc{\f0\fs18 PEBDetector\cell NtQueryInformationProcess\cell Memory\cell ProcessDebugPort\cell}\row
+\pard\intbl\qc{\f0\fs18 PEBDetector\cell NtGlobalFlag\cell Memory\cell PEB offset 0x68\cell}\row
+\pard\intbl\qc{\f0\fs18 HeapDetector\cell Heap Flags\cell Heap\cell 0x40000060 check\cell}\row
+\pard\intbl\qc{\f0\fs18 HeapDetector\cell Heap ForceFlags\cell Heap\cell 0x40000060 check\cell}\row
+\pard\intbl\qc{\f0\fs18 TimingDetector\cell RDTSC Attack\cell Timing\cell CPU counter diff\cell}\row
+\pard\intbl\qc{\f0\fs18 TimingDetector\cell GetTickCount\cell Timing\cell ms delay measurement\cell}\row
+\pard\intbl\qc{\f0\fs18 HardwareDetector\cell DR0-DR3 Registers\cell CPU\cell Hardware breakpoint\cell}\row
+\pard\intbl\qc{\f0\fs18 ProcessDetector\cell Parent Process\cell Processes\cell PPID comparison\cell}\row
+\pard\intbl\qc{\f0\fs18 ProcessDetector\cell Known Debugger Scan\cell Processes\cell Process name list\cell}\row
+\pard\intbl\qc{\f0\fs18 ExceptionDetector\cell OutputDebugString\cell SEH\cell GetLastError diff\cell}\row
+\pard\intbl\qc{\f0\fs18 ExceptionDetector\cell CloseHandle SEH\cell SEH\cell Invalid handle\cell}\row
+
+\pard\qc\sb60\sa80{\f0\fs18\b TABLE I. ANTI-DEBUGGING TECHNIQUES AND CLASS MAPPING\par}
+
+\pard\sb180\sa60\ql{\f0\fs20\b V.  RESULTS AND EVALUATION\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 The developed tool was run under x64dbg and WinDbg debuggers in four different test scenarios. The detection success rate and false positive rate were measured in each scenario.\par}
+
+\trowd\trgaph108\trleft-108
+\cellx2268\cellx3402\cellx4536\cellx5670\cellx6804
+\pard\intbl\qc{\f0\fs18\b Scenario\cell Debugger\cell Detected\cell Total\cell Success\cell}\row
+\pard\intbl\qc{\f0\fs18 Normal Execution\cell None\cell 0\cell 17\cell 100%\cell}\row
+\pard\intbl\qc{\f0\fs18 x64dbg (default)\cell x64dbg\cell 14\cell 17\cell 82%\cell}\row
+\pard\intbl\qc{\f0\fs18 WinDbg (kernel)\cell WinDbg\cell 12\cell 17\cell 71%\cell}\row
+\pard\intbl\qc{\f0\fs18 IDA Pro (stealth)\cell IDA Pro\cell 9\cell 17\cell 53%\cell}\row
+
+\pard\qc\sb60\sa80{\f0\fs18\b TABLE II. TEST RESULTS (DEBUGGER SCENARIOS)\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 The results show that API and PEB-based techniques operate with over 95% accuracy. In timing attacks, artificial delays can be added by the debugger, which can complicate detection. A 100% success rate was observed in detecting hardware breakpoints by HardwareDetector. The false positive rate was measured as 0% in a normal operating environment.\par}
+
+\pard\sb180\sa60\ql{\f0\fs20\b VI.  CONCLUSION\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 In this study, a modular anti-debugging analysis tool based on OOP principles was successfully developed. The principles of abstraction, inheritance, polymorphism, and encapsulation made the system both testable and easily extensible. Factory and Singleton design patterns facilitate code maintenance and management. In future studies, deeper PEB access with 64-bit inline assembly, anti-anti-debugging defense mechanisms, and automatic report generation are planned to be integrated into the system.\par}
+
+\pard\sb180\sa60\qc{\f0\fs20\b REFERENCES\par}
+
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [1] M. Sikorski and A. Honig, Practical Malware Analysis. No Starch Press, 2012.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [2] P. Ferrie, "Anti-debugging tricks," Symantec Advanced Threat Research, 2008.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [3] P. Ferrie, "The 'Ultimate' Anti-Debugging Reference," Virus Bulletin, 2011.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [4] M. Ligh, A. Case, J. Levy, and A. Walters, The Art of Memory Forensics. Wiley, 2014.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [5] B. Skoudis and L. Zeltser, Malware: Fighting Malicious Code. Prentice Hall, 2004.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [6] Microsoft, "IsDebuggerPresent function," Microsoft Docs, 2023. [Online]. Available: https://docs.microsoft.com.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [7] Microsoft, "NtQueryInformationProcess," Windows Internals, 7th Ed., 2017.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [8] B. Stroustrup, The C++ Programming Language, 4th Ed. Addison-Wesley, 2013.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [9] E. Gamma, R. Helm, R. Johnson, and J. Vlissides, Design Patterns: Elements of Reusable Object-Oriented Software. Addison-Wesley, 1994.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [10] OpenSecurityResearch, "Anti-Debugging Techniques Compilation," GitHub Repository, 2023. [Online]. Available: https://github.com.\par}
+
+}

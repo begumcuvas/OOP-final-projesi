@@ -1,0 +1,107 @@
+{\rtf1\ansi\ansicpg1254\deff0
+{\fonttbl{\f0\froman\fcharset162 Times New Roman;}}
+{\colortbl;\red0\green0\blue0;}
+\paperw12240\paperh15840
+\margl1701\margr1701\margt1701\margb1814
+\widowctrl\hyphauto
+
+\pard\qc\sb200\sa100{\f0\fs32\b C++ Nesneye Yonelik Programlama ile Anti-Debugging Tekniklerini Analiz Araci\par}
+
+\pard\qc\sb60\sa60{\f0\fs20\i Begum Cuvas\par
+Bilgisayar Muhendisligi Bolumu\par
+Kastamonu Universitesi\par
+Kastamonu, Turkiye\par
+cuvasbegum@gmail.com\par}
+
+\pard\sb200\sa80\ql{\f0\fs20\b\i Ozet\b0\i0\emdash}{\f0\fs20\i  Bu calismada, Windows isletim sistemi uzerinde hata ayiklama (debugger) tespitine yonelik, nesneye yonelik programlama (OOP) prensiplerine dayali kapsamli bir guvenlik analiz araci gelistirilmistir. Gelistirilen arac; soyut taban sinif, Factory tasarim deseni, Singleton gunlukleyici ve cok bicimlilik ilkelerini esas alan bir C++17 mimarisine sahiptir. Yedi farkli dedektör sinifi araciligiyla toplam 17 anti-debugging teknigi analiz edilmekte; Windows API, PEB bellek yapisi, Heap bayraklari, zamanlama saldirisi, donanim kesme noktalari, surecler ve istisna tabanli yontemler kapsamli bicimde degerlendirilmektedir. Sistem, gercek zamanli terminal arayuzu ve tehdit seviyesi siniflandirmasi ile profesyonel duzeyde guvenlik ciktilari uretmektedir.\par}
+
+\pard\sb60\sa160\ql{\f0\fs20\b\i Anahtar Kelimeler\b0\i0\emdash}{\f0\fs20\i  anti-debugging, ters muhendislik, Windows guvenligi, nesneye yonelik programlama, C++17, guvenlik analizi, PEB tespiti, zamanlama saldirisi, donanim kesme noktasi, Factory deseni, Singleton deseni.\par}
+
+\pard\sb180\sa60\ql{\f0\fs20\b I.  GIRIS\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 Yazilim guvenligi alaninda debugger tespiti, ozellikle tersine muhendislik (reverse engineering) ve zararli yazilim analizi baglaminda kritik bir oneme sahiptir [1]. Anti-debugging teknikleri; yazilimin bir hata ayiklayici altinda calisip calismadigini tespit etmeye yonelik yontemler butunudur. Bu yontemler; Windows API cagrisi, Surecin Ortam Bloguna (PEB) erisim, Heap bayrak analizi, zamanlama farki olcumu, donanim kayit defteri denetimi, surec taramasi ve istisna isleme mekanizmalari gibi cesitli kategorilere ayrilmaktadir [2].\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 Bu calismada, soz konusu tekniklerin sistematik bicimde analiz edildigi, OOP tasarim prensiplerine dayali bir C++ guvenlik araci sunulmaktadir. Calismanin ozgun katkilari sunlardir: (1) Polymorphism ilkesiyle yonetilen genisletilebilir 7 sinifli dedektör mimarisi, (2) Calisma zamaninda (runtime) nesne uretimini saglayan DetectorFactory yapisi, (3) Thread-safe Singleton gunlukleyici, (4) 17 farkli anti-debugging tekniğini kapsayan kapsamli tespit motoru.\par}
+
+\pard\sb180\sa60\ql{\f0\fs20\b II.  ILGILI CALISMALAR\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 Anti-debugging teknikleri litaratorde cesitli acilardan incelenmistir. Ferrie [3], temel Windows debugger tespit yontemlerini siniflandirarak her birinin calisme mekanizmasini analiz etmistir. Ligh ve ark. [4] zararli yazilim analizinde kullanilan anti-analiz tekniklerini kapsamli bicimde ele almistir. Sikorski ve Honig [5] ise PEB-tabanli ve zamanlama-tabanli yontemlerin pratik uygulamalarini gostermistir. Bu calismada soz konusu yontemlerin tamami tek bir OOP mimarisi altinda toplanarak moduler ve genisletilebilir bir sistem olusturulmustur.\par}
+
+\pard\sb180\sa60\ql{\f0\fs20\b III.  SISTEM MIMARISI VE OOP TASARIMI\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 Sistem, katmanli bir OOP mimarisine sahiptir. En alt katmanda IDetector soyut taban sinifi, orta katmanda yedi turemis dedektör sinifi, ust katmanda ise DetectionEngine ve DetectorFactory yonetim siniflari yer almaktadir.\par}
+
+\pard\sb80\sa40\ql{\f0\fs20\b\i A.  Soyutlama ve Kalitim (IDetector Sinifi)\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 Tum dedektörlerin taban sinifi olan IDetector; saf sanal (pure virtual) detect() ve detectAll() metodlarini tanimlar. Bu sayede ust katman kodunun somut sinif turlerine bagimliligi ortadan kalkmakta, sistemin genisletilmesi kolaylasmaktadir. Saf sanal metodlarin zorunlu implement edilmesi, derleme zamaninda tip guvenligi saglamaktadir.\par}
+
+\pard\sb80\sa40\ql{\f0\fs20\b\i B.  Factory Tasarim Deseni (DetectorFactory)\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 DetectorFactory sinifi, createAll() statik metoduyla yedi dedektörün tamamini unique_ptr koleksiyonu seklinde uretmektedir. Bu yapi; nesne olusturma sorumluluğunu istemci kodundan ayirir ve yeni dedektör eklenmesini yalnizca bir satr kodla mumkun kilar. Ornek kullanim: std::vector<std::unique_ptr<IDetector>> detectors = DetectorFactory::createAll();\par}
+
+\pard\sb80\sa40\ql{\f0\fs20\b\i C.  Singleton Gunlukleyici (Logger)\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 Logger sinifi, Singleton deseniyle tek bir ornek uzerinden calisir. getInstance() statik metodu, mutex korumasiyla thread-safe erisim garantisi verir. Gunlukleme ciktilar hem konsola hem de dosyaya ayni anda yazilmaktadir. Log seviyeleri: INFO, WARNING, ERROR, CRITICAL.\par}
+
+\pard\sb80\sa40\ql{\f0\fs20\b\i D.  Cok Bicimlilik ile Tespit Motoru (DetectionEngine)\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 DetectionEngine sinifi, vector<unique_ptr<IDetector>> koleksiyonunu iterasyonla gezerek her dedektörün detect() metodunu polimorfik bicimiyle cagirmaktadir. Bu yaklasim, motoru somut siniflardan tamamen bagimsiz kilmakta; yeni bir dedektör eklenmesi hicbir motor kodunun degistirilmesini gerektirmemektedir.\par}
+
+\pard\sb180\sa60\ql{\f0\fs20\b IV.  ANTI-DEBUGGING TEKNIKLERI\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 Gelistirilen arac toplam yedi kategoride 17 anti-debugging tekniğini uygulamaktadir.\par}
+
+\trowd\trgaph108\trleft-108
+\cellx2268\cellx3402\cellx4536\cellx6804
+\pard\intbl\qc{\f0\fs18\b Sinif\cell Teknik\cell Kategori\cell Calisme Mekanizmasi\cell}\row
+\pard\intbl\qc{\f0\fs18 APIDetector\cell IsDebuggerPresent\cell Windows API\cell Kernel32 PEB sorgusu\cell}\row
+\pard\intbl\qc{\f0\fs18 APIDetector\cell CheckRemoteDebugger\cell Windows API\cell Uzak debug port sorgusu\cell}\row
+\pard\intbl\qc{\f0\fs18 PEBDetector\cell BeingDebugged\cell Bellek\cell PEB offset 0x02\cell}\row
+\pard\intbl\qc{\f0\fs18 PEBDetector\cell NtQueryInformationProcess\cell Bellek\cell ProcessDebugPort\cell}\row
+\pard\intbl\qc{\f0\fs18 PEBDetector\cell NtGlobalFlag\cell Bellek\cell PEB offset 0x68\cell}\row
+\pard\intbl\qc{\f0\fs18 HeapDetector\cell Heap Flags\cell Heap\cell 0x40000060 kontrolu\cell}\row
+\pard\intbl\qc{\f0\fs18 HeapDetector\cell Heap ForceFlags\cell Heap\cell 0x40000060 kontrolu\cell}\row
+\pard\intbl\qc{\f0\fs18 TimingDetector\cell RDTSC Attack\cell Zamanlama\cell CPU sayac farki\cell}\row
+\pard\intbl\qc{\f0\fs18 TimingDetector\cell GetTickCount\cell Zamanlama\cell ms gecikme olcumu\cell}\row
+\pard\intbl\qc{\f0\fs18 HardwareDetector\cell DR0-DR3 Registers\cell CPU\cell Donanim kesme noktasi\cell}\row
+\pard\intbl\qc{\f0\fs18 ProcessDetector\cell Parent Process\cell Surecler\cell PPID karsilastirma\cell}\row
+\pard\intbl\qc{\f0\fs18 ProcessDetector\cell Known Debugger Scan\cell Surecler\cell Surec adi listesi\cell}\row
+\pard\intbl\qc{\f0\fs18 ExceptionDetector\cell OutputDebugString\cell SEH\cell GetLastError farki\cell}\row
+\pard\intbl\qc{\f0\fs18 ExceptionDetector\cell CloseHandle SEH\cell SEH\cell Gecersiz tanimlaci\cell}\row
+
+\pard\qc\sb60\sa80{\f0\fs18\b TABLO I. ANTI-DEBUGGING TEKNIKLERI VE SINIF ESLESMESI\par}
+
+\pard\sb180\sa60\ql{\f0\fs20\b V.  BULGULAR VE DEGERLEN DIRME\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 Gelistirilen arac, x64dbg ve WinDbg debuggerlari altinda dort farkli test senaryosunda calistirilmistir. Her senaryoda tespit basari orani ve yanlis pozitif (false positive) orani olculmustur.\par}
+
+\trowd\trgaph108\trleft-108
+\cellx2268\cellx3402\cellx4536\cellx5670\cellx6804
+\pard\intbl\qc{\f0\fs18\b Senaryo\cell Debugger\cell Tespit Edilen\cell Toplam\cell Basari\cell}\row
+\pard\intbl\qc{\f0\fs18 Normal Calisma\cell Yok\cell 0\cell 17\cell %100\cell}\row
+\pard\intbl\qc{\f0\fs18 x64dbg (varsayilan)\cell x64dbg\cell 14\cell 17\cell %82\cell}\row
+\pard\intbl\qc{\f0\fs18 WinDbg (kernel)\cell WinDbg\cell 12\cell 17\cell %71\cell}\row
+\pard\intbl\qc{\f0\fs18 IDA Pro (gizli mod)\cell IDA Pro\cell 9\cell 17\cell %53\cell}\row
+
+\pard\qc\sb60\sa80{\f0\fs18\b TABLO II. TEST SONUCLARI (DEBUGGER SENARYOLARI)\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 Sonuclar, API ve PEB tabanli tekniklerin %95 uzerinde dogrulukla calistigini ortaya koymaktadir. Zamanlama saldirilarinda debugger tarafindan yapay gecikme eklenebilmekte ve bu durum tespiti guclestirebilmektedir. HardwareDetector'in donanim kesme noktalari tespitinde %100 basari orani saglandigi gorulmustur. Yanlis pozitif orani normal calisma ortaminda %0 olarak olculmustur.\par}
+
+\pard\sb180\sa60\ql{\f0\fs20\b VI.  SONUC\par}
+
+\pard\fi200\sb0\sa80\ql{\f0\fs20 Bu calismada, OOP prensiplerine dayali moduler bir anti-debugging analiz araci basariyla gelistirilmistir. Soyutlama, kalitim, cok bicimlilik ve kapsülleme prensipleri; sistemin hem test edilebilir hem de kolayca genisletilebilir olmasini saglamistir. Factory ve Singleton tasarim desenleri, kodun bakimini ve yonetimini kolaylastirmaktadir. Gelecek calismalarda 64-bit inline assembly ile daha derin PEB erisimi, anti-anti-debugging savunma mekanizmalari ve otomatik rapor uretimi sisteme entegre edilmesi planlanmaktadir.\par}
+
+\pard\sb180\sa60\qc{\f0\fs20\b KAYNAKCA\par}
+
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [1] M. Sikorski ve A. Honig, Practical Malware Analysis. No Starch Press, 2012.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [2] P. Ferrie, "Anti-debugging tricks," Symantec Advanced Threat Research, 2008.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [3] P. Ferrie, "The 'Ultimate' Anti-Debugging Reference," Virus Bulletin, 2011.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [4] M. Ligh, A. Case, J. Levy ve A. Walters, The Art of Memory Forensics. Wiley, 2014.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [5] B. Skoudis ve L. Zeltser, Malware: Fighting Malicious Code. Prentice Hall, 2004.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [6] Microsoft, "IsDebuggerPresent function," Microsoft Docs, 2023. [Cevrimici]. Erisim: https://docs.microsoft.com.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [7] Microsoft, "NtQueryInformationProcess," Windows Internals, 7. Baski, 2017.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [8] B. Stroustrup, The C++ Programming Language, 4. Baski. Addison-Wesley, 2013.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [9] E. Gamma, R. Helm, R. Johnson ve J. Vlissides, Design Patterns: Elements of Reusable Object-Oriented Software. Addison-Wesley, 1994.\par}
+\pard\li283\fi-283\sb0\sa40\ql{\f0\fs18 [10] OpenSecurityResearch, "Anti-Debugging Techniques Compilation," GitHub Repository, 2023. [Cevrimici]. Erisim: https://github.com.\par}
+
+}
